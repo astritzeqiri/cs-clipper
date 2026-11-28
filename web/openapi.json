@@ -1,0 +1,1909 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "clipper",
+  "description": "Find CS2 demo highlights and cut them into clips.",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/api/settings": {
+   "get": {
+    "tags": [
+     "settings"
+    ],
+    "summary": "Get Settings",
+    "operationId": "get_settings_api_settings_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SettingsOut"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "settings"
+    ],
+    "summary": "Put Settings",
+    "description": "Update settings. Path fields must be absolute, existing folders with the right access.",
+    "operationId": "put_settings_api_settings_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SettingsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SettingsOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/paths/check": {
+   "get": {
+    "tags": [
+     "settings"
+    ],
+    "summary": "Check Path",
+    "description": "Live validation for the Settings page.",
+    "operationId": "check_path_api_paths_check_get",
+    "parameters": [
+     {
+      "name": "path",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Path"
+      }
+     },
+     {
+      "name": "write",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Write"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PathCheck"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/demos": {
+   "get": {
+    "tags": [
+     "demos"
+    ],
+    "summary": "List Demos",
+    "description": "Demos already in the index (use POST /api/demos/scan to refresh from disk).",
+    "operationId": "list_demos_api_demos_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/DemoOut"
+         },
+         "type": "array",
+         "title": "Response List Demos Api Demos Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/demos/scan": {
+   "post": {
+    "tags": [
+     "demos"
+    ],
+    "summary": "Scan Demos",
+    "description": "Scan the demos folder recursively, decompressing .zst/.gz files.",
+    "operationId": "scan_demos_api_demos_scan_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/DemoOut"
+         },
+         "type": "array",
+         "title": "Response Scan Demos Api Demos Scan Post"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/demos/{demo_id}": {
+   "get": {
+    "tags": [
+     "demos"
+    ],
+    "summary": "Get Demo",
+    "operationId": "get_demo_api_demos__demo_id__get",
+    "parameters": [
+     {
+      "name": "demo_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Demo Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DemoOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/demos/{demo_id}/players": {
+   "get": {
+    "tags": [
+     "demos"
+    ],
+    "summary": "Get Players",
+    "description": "Roster grouped by team. Players with no kills (and not you) are left out.",
+    "operationId": "get_players_api_demos__demo_id__players_get",
+    "parameters": [
+     {
+      "name": "demo_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Demo Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RosterOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/demos/analyze": {
+   "post": {
+    "tags": [
+     "demos"
+    ],
+    "summary": "Analyze Demos",
+    "description": "Parse (once, cached) and find highlights; one background job per demo.",
+    "operationId": "analyze_demos_api_demos_analyze_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnalyzeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Job"
+         },
+         "type": "array",
+         "title": "Response Analyze Demos Api Demos Analyze Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/demos/{demo_id}/placeholder": {
+   "post": {
+    "tags": [
+     "demos"
+    ],
+    "summary": "Make Placeholder",
+    "description": "Render a placeholder recording (clock, score, kill feed) into the recordings folder.",
+    "operationId": "make_placeholder_api_demos__demo_id__placeholder_post",
+    "parameters": [
+     {
+      "name": "demo_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Demo Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/matches/{demo_id}/highlights": {
+   "get": {
+    "tags": [
+     "highlights"
+    ],
+    "summary": "Get Highlights",
+    "description": "Highlights for the selected players, best first. No `players` = everyone.",
+    "operationId": "get_highlights_api_matches__demo_id__highlights_get",
+    "parameters": [
+     {
+      "name": "demo_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Demo Id"
+      }
+     },
+     {
+      "name": "players",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated SteamID64s",
+       "title": "Players"
+      },
+      "description": "Comma-separated SteamID64s"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Highlight"
+         },
+         "title": "Response Get Highlights Api Matches  Demo Id  Highlights Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/recordings": {
+   "get": {
+    "tags": [
+     "clips"
+    ],
+    "summary": "List Recordings",
+    "operationId": "list_recordings_api_recordings_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Recording"
+         },
+         "type": "array",
+         "title": "Response List Recordings Api Recordings Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/clips/cut": {
+   "post": {
+    "tags": [
+     "clips"
+    ],
+    "summary": "Cut Clips",
+    "description": "Cut highlights (from any players) out of a recording. Returns a job.",
+    "operationId": "cut_clips_api_clips_cut_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CutIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/clips": {
+   "get": {
+    "tags": [
+     "clips"
+    ],
+    "summary": "List Clips",
+    "operationId": "list_clips_api_clips_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ClipOut"
+         },
+         "type": "array",
+         "title": "Response List Clips Api Clips Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/clips/{clip_id}/file": {
+   "get": {
+    "tags": [
+     "clips"
+    ],
+    "summary": "Clip File",
+    "description": "The clip video (supports Range requests for seeking). `download=true` sets attachment.",
+    "operationId": "clip_file_api_clips__clip_id__file_get",
+    "parameters": [
+     {
+      "name": "clip_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Clip Id"
+      }
+     },
+     {
+      "name": "download",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Download"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/clips/{clip_id}": {
+   "delete": {
+    "tags": [
+     "clips"
+    ],
+    "summary": "Delete Clip",
+    "operationId": "delete_clip_api_clips__clip_id__delete",
+    "parameters": [
+     {
+      "name": "clip_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Clip Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/faceit/matches": {
+   "get": {
+    "tags": [
+     "faceit"
+    ],
+    "summary": "Faceit Matches",
+    "description": "Matches fetched by the last sync (no network call).",
+    "operationId": "faceit_matches_api_faceit_matches_get",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/FaceitMatchOut"
+         },
+         "title": "Response Faceit Matches Api Faceit Matches Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/faceit/sync": {
+   "post": {
+    "tags": [
+     "faceit"
+    ],
+    "summary": "Faceit Sync",
+    "description": "Refresh recent matches from FACEIT; with `download`, also fetch demos you don't have yet.",
+    "operationId": "faceit_sync_api_faceit_sync_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SyncIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/jobs": {
+   "get": {
+    "tags": [
+     "jobs"
+    ],
+    "summary": "List Jobs",
+    "operationId": "list_jobs_api_jobs_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Job"
+         },
+         "type": "array",
+         "title": "Response List Jobs Api Jobs Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/jobs/{job_id}": {
+   "get": {
+    "tags": [
+     "jobs"
+    ],
+    "summary": "Get Job",
+    "operationId": "get_job_api_jobs__job_id__get",
+    "parameters": [
+     {
+      "name": "job_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Job Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/health": {
+   "get": {
+    "tags": [
+     "meta"
+    ],
+    "summary": "Health",
+    "operationId": "health_api_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Health Api Health Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AnalyzeIn": {
+    "properties": {
+     "demo_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Demo Ids"
+     },
+     "force": {
+      "type": "boolean",
+      "title": "Force",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "demo_ids"
+    ],
+    "title": "AnalyzeIn"
+   },
+   "ClipOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "demo_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Demo Id"
+     },
+     "highlight_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Highlight Id"
+     },
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "player": {
+      "type": "string",
+      "title": "Player"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "round": {
+      "type": "integer",
+      "title": "Round"
+     },
+     "duration_s": {
+      "type": "number",
+      "title": "Duration S"
+     },
+     "size": {
+      "type": "integer",
+      "title": "Size"
+     },
+     "created_at": {
+      "type": "string",
+      "title": "Created At"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "demo_id",
+     "highlight_id",
+     "filename",
+     "player",
+     "type",
+     "round",
+     "duration_s",
+     "size",
+     "created_at",
+     "url"
+    ],
+    "title": "ClipOut"
+   },
+   "CutIn": {
+    "properties": {
+     "demo_id": {
+      "type": "integer",
+      "title": "Demo Id"
+     },
+     "highlight_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Highlight Ids"
+     },
+     "recording": {
+      "type": "string",
+      "title": "Recording"
+     },
+     "offset": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Offset",
+      "description": "Seconds: recording time = demo time + offset"
+     },
+     "round1_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Round1 At",
+      "description": "Recording timestamp (m:ss) when round 1 goes live"
+     },
+     "fast": {
+      "type": "boolean",
+      "title": "Fast",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "demo_id",
+     "highlight_ids",
+     "recording"
+    ],
+    "title": "CutIn"
+   },
+   "DemoOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "path": {
+      "type": "string",
+      "title": "Path"
+     },
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "size": {
+      "type": "integer",
+      "title": "Size"
+     },
+     "map": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Map"
+     },
+     "date": {
+      "type": "string",
+      "title": "Date"
+     },
+     "analyzed": {
+      "type": "boolean",
+      "title": "Analyzed"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "team_names": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Team Names"
+     },
+     "rounds": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rounds"
+     },
+     "top_fraggers": {
+      "items": {
+       "$ref": "#/components/schemas/TopFragger"
+      },
+      "type": "array",
+      "title": "Top Fraggers",
+      "default": []
+     },
+     "highlight_count": {
+      "type": "integer",
+      "title": "Highlight Count",
+      "default": 0
+     },
+     "sync_offset": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sync Offset"
+     },
+     "recording_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recording Path"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "path",
+     "filename",
+     "size",
+     "map",
+     "date",
+     "analyzed",
+     "error"
+    ],
+    "title": "DemoOut"
+   },
+   "FaceitMatchOut": {
+    "properties": {
+     "match_id": {
+      "type": "string",
+      "title": "Match Id"
+     },
+     "map": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Map"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "result": {
+      "type": "string",
+      "title": "Result"
+     },
+     "demo_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Demo Url"
+     },
+     "faceit_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Faceit Url"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "local_demo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Local Demo"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "required": [
+     "match_id",
+     "map",
+     "date",
+     "score",
+     "result",
+     "demo_url",
+     "faceit_url",
+     "status"
+    ],
+    "title": "FaceitMatchOut"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "Highlight": {
+    "properties": {
+     "id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "demo_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Demo Id"
+     },
+     "steamid": {
+      "type": "string",
+      "title": "Steamid"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "round": {
+      "type": "integer",
+      "title": "Round"
+     },
+     "start_tick": {
+      "type": "integer",
+      "title": "Start Tick"
+     },
+     "end_tick": {
+      "type": "integer",
+      "title": "End Tick"
+     },
+     "start_s": {
+      "type": "number",
+      "title": "Start S"
+     },
+     "end_s": {
+      "type": "number",
+      "title": "End S"
+     },
+     "score": {
+      "type": "number",
+      "title": "Score"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "tags": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Tags"
+     },
+     "segments": {
+      "items": {
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array",
+       "maxItems": 2,
+       "minItems": 2
+      },
+      "type": "array",
+      "title": "Segments"
+     },
+     "duration_s": {
+      "type": "number",
+      "title": "Duration S",
+      "description": "Length of the finished clip (sum of its segments).",
+      "readOnly": true
+     }
+    },
+    "type": "object",
+    "required": [
+     "steamid",
+     "name",
+     "type",
+     "round",
+     "start_tick",
+     "end_tick",
+     "start_s",
+     "end_s",
+     "score",
+     "description",
+     "duration_s"
+    ],
+    "title": "Highlight",
+    "description": "A clip-worthy moment for one player."
+   },
+   "Job": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "queued",
+       "running",
+       "done",
+       "error"
+      ],
+      "title": "Status",
+      "default": "queued"
+     },
+     "progress": {
+      "type": "number",
+      "title": "Progress",
+      "default": 0.0
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "default": ""
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "result": {
+      "title": "Result"
+     },
+     "created_at": {
+      "type": "number",
+      "title": "Created At"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "title",
+     "created_at"
+    ],
+    "title": "Job",
+    "description": "Public state of a background job."
+   },
+   "PathCheck": {
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "title": "Ok"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ok"
+    ],
+    "title": "PathCheck"
+   },
+   "PlayerOut": {
+    "properties": {
+     "steamid": {
+      "type": "string",
+      "title": "Steamid"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "team": {
+      "type": "string",
+      "enum": [
+       "A",
+       "B"
+      ],
+      "title": "Team"
+     },
+     "team_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Team Name"
+     },
+     "is_bot": {
+      "type": "boolean",
+      "title": "Is Bot",
+      "default": false
+     },
+     "kills": {
+      "type": "integer",
+      "title": "Kills",
+      "default": 0
+     },
+     "deaths": {
+      "type": "integer",
+      "title": "Deaths",
+      "default": 0
+     },
+     "assists": {
+      "type": "integer",
+      "title": "Assists",
+      "default": 0
+     },
+     "damage": {
+      "type": "integer",
+      "title": "Damage",
+      "default": 0
+     },
+     "hs_kills": {
+      "type": "integer",
+      "title": "Hs Kills",
+      "default": 0
+     },
+     "rounds": {
+      "type": "integer",
+      "title": "Rounds",
+      "default": 0
+     },
+     "highlight_count": {
+      "type": "integer",
+      "title": "Highlight Count",
+      "default": 0
+     },
+     "is_me": {
+      "type": "boolean",
+      "title": "Is Me",
+      "default": false
+     },
+     "adr": {
+      "type": "number",
+      "title": "Adr",
+      "readOnly": true
+     },
+     "hs_pct": {
+      "type": "number",
+      "title": "Hs Pct",
+      "readOnly": true
+     },
+     "kd": {
+      "type": "number",
+      "title": "Kd",
+      "readOnly": true
+     }
+    },
+    "type": "object",
+    "required": [
+     "steamid",
+     "name",
+     "team",
+     "adr",
+     "hs_pct",
+     "kd"
+    ],
+    "title": "PlayerOut"
+   },
+   "Recording": {
+    "properties": {
+     "path": {
+      "type": "string",
+      "title": "Path"
+     },
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "size": {
+      "type": "integer",
+      "title": "Size"
+     },
+     "mtime": {
+      "type": "number",
+      "title": "Mtime"
+     }
+    },
+    "type": "object",
+    "required": [
+     "path",
+     "filename",
+     "size",
+     "mtime"
+    ],
+    "title": "Recording"
+   },
+   "RosterOut": {
+    "properties": {
+     "demo_id": {
+      "type": "integer",
+      "title": "Demo Id"
+     },
+     "map": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Map"
+     },
+     "teams": {
+      "items": {
+       "$ref": "#/components/schemas/TeamOut"
+      },
+      "type": "array",
+      "title": "Teams"
+     }
+    },
+    "type": "object",
+    "required": [
+     "demo_id",
+     "map",
+     "teams"
+    ],
+    "title": "RosterOut"
+   },
+   "SettingsIn": {
+    "properties": {
+     "demos_dir": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Demos Dir"
+     },
+     "recordings_dir": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recordings Dir"
+     },
+     "output_dir": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Output Dir"
+     },
+     "faceit_username": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Faceit Username"
+     },
+     "my_steam_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "My Steam Id"
+     },
+     "pad_before": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 30.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pad Before"
+     },
+     "pad_after": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 30.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pad After"
+     },
+     "merge_gap": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 60.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Merge Gap"
+     },
+     "weights": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weights"
+     },
+     "faceit_api_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Faceit Api Key"
+     },
+     "faceit_download_token": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Faceit Download Token"
+     }
+    },
+    "type": "object",
+    "title": "SettingsIn",
+    "description": "Partial update: omitted (null) fields keep their value. Secrets: '' clears, null keeps."
+   },
+   "SettingsOut": {
+    "properties": {
+     "demos_dir": {
+      "type": "string",
+      "title": "Demos Dir"
+     },
+     "recordings_dir": {
+      "type": "string",
+      "title": "Recordings Dir"
+     },
+     "output_dir": {
+      "type": "string",
+      "title": "Output Dir"
+     },
+     "faceit_username": {
+      "type": "string",
+      "title": "Faceit Username"
+     },
+     "my_steam_id": {
+      "type": "string",
+      "title": "My Steam Id"
+     },
+     "pad_before": {
+      "type": "number",
+      "title": "Pad Before"
+     },
+     "pad_after": {
+      "type": "number",
+      "title": "Pad After"
+     },
+     "merge_gap": {
+      "type": "number",
+      "title": "Merge Gap"
+     },
+     "tickrate": {
+      "type": "integer",
+      "title": "Tickrate"
+     },
+     "weights": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Weights"
+     },
+     "has_api_key": {
+      "type": "boolean",
+      "title": "Has Api Key"
+     },
+     "has_download_token": {
+      "type": "boolean",
+      "title": "Has Download Token"
+     },
+     "path_errors": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Path Errors",
+      "description": "Validation result per path field; null = OK"
+     }
+    },
+    "type": "object",
+    "required": [
+     "demos_dir",
+     "recordings_dir",
+     "output_dir",
+     "faceit_username",
+     "my_steam_id",
+     "pad_before",
+     "pad_after",
+     "merge_gap",
+     "tickrate",
+     "weights",
+     "has_api_key",
+     "has_download_token",
+     "path_errors"
+    ],
+    "title": "SettingsOut"
+   },
+   "SyncIn": {
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "maximum": 100.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "default": 20
+     },
+     "download": {
+      "type": "boolean",
+      "title": "Download",
+      "default": false
+     },
+     "match_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Match Ids"
+     }
+    },
+    "type": "object",
+    "title": "SyncIn"
+   },
+   "TeamOut": {
+    "properties": {
+     "team": {
+      "type": "string",
+      "enum": [
+       "A",
+       "B"
+      ],
+      "title": "Team"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "score": {
+      "type": "integer",
+      "title": "Score"
+     },
+     "players": {
+      "items": {
+       "$ref": "#/components/schemas/PlayerOut"
+      },
+      "type": "array",
+      "title": "Players"
+     }
+    },
+    "type": "object",
+    "required": [
+     "team",
+     "name",
+     "score",
+     "players"
+    ],
+    "title": "TeamOut"
+   },
+   "TopFragger": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "kills": {
+      "type": "integer",
+      "title": "Kills"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "kills"
+    ],
+    "title": "TopFragger"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   }
+  }
+ }
+}

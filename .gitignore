@@ -1,0 +1,37 @@
+# Secrets and local config
+.env
+config.toml
+
+# Data: demos, recordings, clips, database
+*.dem
+*.dem.zst
+*.dem.gz
+*.zst
+*.mp4
+*.mkv
+*.mov
+*.db
+*.sqlite
+*.sqlite3
+data/
+demos/
+recordings/
+clips/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Frontend
+node_modules/
+web/dist/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
