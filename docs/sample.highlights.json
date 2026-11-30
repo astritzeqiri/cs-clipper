@@ -1,0 +1,280 @@
+{
+  "version": 1,
+  "demo": {
+    "filename": "1-6916b5c3-2a4f-48fd-9c5c-c328d45eba20-1-1.dem",
+    "faceit_match_id": "1-6916b5c3-2a4f-48fd-9c5c-c328d45eba20",
+    "map": "de_mirage",
+    "tickrate": 64,
+    "size": 289431886,
+    "rounds": 24,
+    "round1_live_tick": 4891
+  },
+  "players": [
+    {
+      "steamid": "76561199228275739",
+      "name": "egzzoni",
+      "team": "A",
+      "team_name": "team_egzzoni"
+    },
+    {
+      "steamid": "76561198127132674",
+      "name": "astr1t",
+      "team": "A",
+      "team_name": "team_egzzoni"
+    },
+    {
+      "steamid": "76561199226944144",
+      "name": "Grandee007",
+      "team": "A",
+      "team_name": "team_egzzoni"
+    },
+    {
+      "steamid": "76561199030986699",
+      "name": "qendrimb99",
+      "team": "A",
+      "team_name": "team_egzzoni"
+    },
+    {
+      "steamid": "76561199511024547",
+      "name": "vali306",
+      "team": "A",
+      "team_name": "team_egzzoni"
+    },
+    {
+      "steamid": "76561198011059593",
+      "name": "chickenguyz",
+      "team": "B",
+      "team_name": "team_quenzzzzz"
+    },
+    {
+      "steamid": "76561198448793457",
+      "name": "Revolver51",
+      "team": "B",
+      "team_name": "team_quenzzzzz"
+    },
+    {
+      "steamid": "76561199540675932",
+      "name": "quenzzzzz",
+      "team": "B",
+      "team_name": "team_quenzzzzz"
+    },
+    {
+      "steamid": "76561199568185478",
+      "name": "PeNaa-",
+      "team": "B",
+      "team_name": "team_quenzzzzz"
+    },
+    {
+      "steamid": "76561199041516420",
+      "name": "crab411",
+      "team": "B",
+      "team_name": "team_quenzzzzz"
+    }
+  ],
+  "highlights": [
+    {
+      "id": 9,
+      "pov_steamid": "76561198127132674",
+      "pov_name": "astr1t",
+      "type": "clutch",
+      "label": "1v1",
+      "round": 9,
+      "score": 5.0,
+      "description": "1v1 clutch, 2 kills with AK-47 (1 HS)",
+      "tags": [
+        "1v1",
+        "2k"
+      ],
+      "output_name": "astr1t_mirage_r9_1v1.mp4",
+      "segments": [
+        {
+          "start_tick": 66390,
+          "end_tick": 66710,
+          "start_s": 1037.34,
+          "end_s": 1042.34
+        },
+        {
+          "start_tick": 68698,
+          "end_tick": 69448,
+          "start_s": 1073.41,
+          "end_s": 1085.12
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "pov_steamid": "76561198127132674",
+      "pov_name": "astr1t",
+      "type": "clutch",
+      "label": "1v1",
+      "round": 10,
+      "score": 5.0,
+      "description": "1v1 clutch, 2 kills with AK-47",
+      "tags": [
+        "1v1",
+        "2k"
+      ],
+      "output_name": "astr1t_mirage_r10_1v1.mp4",
+      "segments": [
+        {
+          "start_tick": 74126,
+          "end_tick": 74975,
+          "start_s": 1158.22,
+          "end_s": 1171.48
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "pov_steamid": "76561198127132674",
+      "pov_name": "astr1t",
+      "type": "3k",
+      "label": "3k",
+      "round": 16,
+      "score": 4.0,
+      "description": "3K with AK-47 (2 HS)",
+      "tags": [
+        "3k"
+      ],
+      "output_name": "astr1t_mirage_r16_3k.mp4",
+      "segments": [
+        {
+          "start_tick": 118341,
+          "end_tick": 118780,
+          "start_s": 1849.08,
+          "end_s": 1855.94
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "pov_steamid": "76561198127132674",
+      "pov_name": "astr1t",
+      "type": "kill",
+      "label": "kill",
+      "round": 22,
+      "score": 4.0,
+      "description": "Opening kill with AK-47, smoke",
+      "tags": [
+        "opening",
+        "smoke"
+      ],
+      "output_name": "astr1t_mirage_r22_kill.mp4",
+      "segments": [
+        {
+          "start_tick": 161735,
+          "end_tick": 162055,
+          "start_s": 2527.11,
+          "end_s": 2532.11
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "pov_steamid": "76561198127132674",
+      "pov_name": "astr1t",
+      "type": "2k",
+      "label": "2k",
+      "round": 7,
+      "score": 3.5,
+      "description": "2K with AK-47 (1 HS), smoke",
+      "tags": [
+        "2k",
+        "smoke"
+      ],
+      "output_name": "astr1t_mirage_r7_2k.mp4",
+      "segments": [
+        {
+          "start_tick": 45401,
+          "end_tick": 45721,
+          "start_s": 709.39,
+          "end_s": 714.39
+        },
+        {
+          "start_tick": 47007,
+          "end_tick": 47327,
+          "start_s": 734.48,
+          "end_s": 739.48
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "pov_steamid": "76561198127132674",
+      "pov_name": "astr1t",
+      "type": "kill",
+      "label": "kill",
+      "round": 1,
+      "score": 2.5,
+      "description": "Opening kill with USP-S (1 HS)",
+      "tags": [
+        "opening"
+      ],
+      "output_name": "astr1t_mirage_r1_kill.mp4",
+      "segments": [
+        {
+          "start_tick": 5987,
+          "end_tick": 6307,
+          "start_s": 93.55,
+          "end_s": 98.55
+        }
+      ]
+    },
+    {
+      "id": 61,
+      "pov_steamid": "76561198127132674",
+      "pov_name": "astr1t",
+      "type": "2k",
+      "label": "2k",
+      "round": 11,
+      "score": 2.0,
+      "description": "2K with M4A1-S",
+      "tags": [
+        "2k"
+      ],
+      "output_name": "astr1t_mirage_r11_2k.mp4",
+      "segments": [
+        {
+          "start_tick": 79298,
+          "end_tick": 79618,
+          "start_s": 1239.03,
+          "end_s": 1244.03
+        },
+        {
+          "start_tick": 81372,
+          "end_tick": 81692,
+          "start_s": 1271.44,
+          "end_s": 1276.44
+        }
+      ]
+    },
+    {
+      "id": 67,
+      "pov_steamid": "76561198127132674",
+      "pov_name": "astr1t",
+      "type": "2k",
+      "label": "2k",
+      "round": 19,
+      "score": 2.0,
+      "description": "2K with AK-47 (1 HS)",
+      "tags": [
+        "2k"
+      ],
+      "output_name": "astr1t_mirage_r19_2k.mp4",
+      "segments": [
+        {
+          "start_tick": 140620,
+          "end_tick": 140940,
+          "start_s": 2197.19,
+          "end_s": 2202.19
+        },
+        {
+          "start_tick": 142068,
+          "end_tick": 142388,
+          "start_s": 2219.81,
+          "end_s": 2224.81
+        }
+      ]
+    }
+  ]
+}

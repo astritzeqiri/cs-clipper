@@ -253,6 +253,39 @@ def cut(
 
 
 @app.command()
+def export(
+    demo: str = typer.Argument(..., help="Demo id, filename, or absolute path"),
+    player: list[str] = typer.Option([], "--player", "-p", help="SteamID64 or name; repeat for more"),
+    all_players: bool = typer.Option(False, "--all", help="Highlights of every player"),
+    ids: Optional[str] = typer.Option(None, "--ids", help="Comma-separated highlight ids"),
+    top: Optional[int] = typer.Option(None, "--top", help="Only the N best-scoring highlights"),
+    out: Optional[Path] = typer.Option(None, "--out", "-o", help="Output JSON (default: <output_dir>/<demo>.highlights.json)"),
+) -> None:
+    """Export chosen highlights (ticks, POV player, segments) as a render job for an external recorder."""
+    import json
+
+    s, info, match = _load(demo)
+    roster = _roster(match.players, s.my_steam_id)
+    if ids:
+        hl = analyze_mod.get_highlights(info.id, ids=[int(x) for x in ids.split(",") if x.strip()])
+    else:
+        chosen = roster if all_players else _resolve_players(player, roster) if player else \
+            [p for p in roster if p.steamid == s.my_steam_id]
+        if not chosen:
+            _fail(ClipperError("Choose players with --player/--all, --ids, or set my_steam_id."))
+        hl = analyze_mod.get_highlights(info.id, [p.steamid for p in chosen])
+    hl = hl[:top] if top else hl
+    if not hl:
+        _fail(ClipperError("No highlights to export."))
+    if out is None:
+        if err := validate_dir(s.output_dir, write=True):
+            _fail(ClipperError(f"output_dir: {err} (or pass --out)"))
+        out = Path(s.output_dir) / f"{Path(info.filename).stem}.highlights.json"
+    out.write_text(json.dumps(clips_mod.export_highlights(info, match, hl), indent=2), encoding="utf-8")
+    console.print(f"[green]✓[/] {len(hl)} highlight(s) → {out}")
+
+
+@app.command()
 def placeholder(
     demo: str = typer.Argument(..., help="Demo id, filename, or absolute path"),
 ) -> None:

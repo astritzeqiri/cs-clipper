@@ -239,6 +239,54 @@ def delete_clip(clip_id: int, settings: Settings, home: Path | None = None) -> N
         conn.execute("DELETE FROM clips WHERE id = ?", (clip_id,))
 
 
+EXPORT_VERSION = 1
+
+
+def export_highlights(info, match, highlights: list[Highlight]) -> dict:
+    """Render-job handoff for an external recorder (e.g. a Windows PC with CS2 + CS Demo Manager).
+
+    Everything is in demo ticks so the recorder can seek with demo_gototick and spectate
+    `pov_steamid`. Each highlight renders to one file named `output_name`.
+    """
+    tr = match.tickrate
+    name = Path(info.filename).name
+    parts = name.split("-")
+    match_id = "-".join(parts[:6]) if name.startswith("1-") and len(parts) >= 6 else None
+    return {
+        "version": EXPORT_VERSION,
+        "demo": {
+            "filename": name,
+            "faceit_match_id": match_id,
+            "map": match.map,
+            "tickrate": tr,
+            "size": info.size,
+            "rounds": len(match.rounds),
+            "round1_live_tick": match.rounds[0].live_tick if match.rounds else None,
+        },
+        "players": [{"steamid": p.steamid, "name": p.name, "team": p.team, "team_name": p.team_name}
+                    for p in match.players],
+        "highlights": [
+            {
+                "id": h.id,
+                "pov_steamid": h.steamid,
+                "pov_name": h.name,
+                "type": h.type,
+                "label": h.tags[0] if h.type == "clutch" and h.tags else h.type,
+                "round": h.round,
+                "score": h.score,
+                "description": h.description,
+                "tags": h.tags,
+                "output_name": clip_filename(h, match.map),
+                "segments": [
+                    {"start_tick": int(round(a * tr)), "end_tick": int(round(b * tr)), "start_s": a, "end_s": b}
+                    for a, b in (h.segments or [(h.start_s, h.end_s)])
+                ],
+            }
+            for h in highlights
+        ],
+    }
+
+
 def list_recordings(settings: Settings) -> list[dict]:
     """Video files in the recordings folder, newest first."""
     if not settings.recordings_dir or validate_dir(settings.recordings_dir):
