@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api, type Demo, type Highlight, type Roster } from "../api/client";
+import { api, type Clip, type Demo, type Highlight, type Roster } from "../api/client";
 import CutPanel from "../components/CutPanel";
 import PlayersPanel from "../components/PlayersPanel";
 import { Checkbox, Empty, PageHeader, Spinner, Tag, TypeBadge } from "../components/ui";
@@ -21,6 +21,7 @@ export default function MatchPage() {
   const [checked, setChecked] = useState<Set<number>>(new Set());
   const [types, setTypes] = useState<Set<string>>(new Set());
   const [groupByPlayer, setGroupByPlayer] = useState(false);
+  const [clipsVersion, setClipsVersion] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -287,9 +288,69 @@ export default function MatchPage() {
             )}
           </section>
 
-          <CutPanel demo={demo} highlightIds={[...checked]} onCut={() => api.demo(id).then(setDemo).catch(error)} />
+          <CutPanel
+            demo={demo}
+            highlightIds={[...checked]}
+            onCut={() => {
+              api.demo(id).then(setDemo).catch(error);
+              setClipsVersion((v) => v + 1);
+            }}
+          />
+
+          <MatchClips demoId={id} version={clipsVersion} />
         </div>
       )}
     </>
+  );
+}
+
+/** The clips made from this demo (only this match's, not the whole gallery). */
+function MatchClips({ demoId, version }: { demoId: number; version: number }) {
+  const { error } = useFeedback();
+  const [clips, setClips] = useState<Clip[] | null>(null);
+
+  useEffect(() => {
+    api
+      .clips()
+      .then((all) => setClips(all.filter((c) => c.demo_id === demoId)))
+      .catch(error);
+  }, [demoId, version, error]);
+
+  return (
+    <section className="card p-4 sm:p-5" aria-label="Clips from this match">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="font-semibold">
+          Clips from this match <span className="font-normal text-muted">· {clips?.length ?? "…"}</span>
+        </h2>
+        {!!clips?.length && (
+          <Link to={`/clips?demo=${demoId}`} className="text-sm text-muted hover:text-ink">
+            Open in Clips →
+          </Link>
+        )}
+      </div>
+      {clips === null ? (
+        <Spinner />
+      ) : clips.length === 0 ? (
+        <p className="text-sm text-muted">No clips yet. Select highlights above and render them.</p>
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {clips.map((c) => (
+            <li key={c.id} className="overflow-hidden rounded-lg border border-line">
+              <video className="aspect-video w-full bg-black" src={c.url} controls preload="metadata" playsInline />
+              <div className="flex items-center gap-2 p-2.5 text-sm">
+                <TypeBadge type={c.type} />
+                <span className="truncate font-medium">{c.player}</span>
+                <span className="ml-auto shrink-0 font-mono text-xs text-muted">
+                  R{c.round} · {c.duration_s.toFixed(0)}s
+                </span>
+                <a className="text-xs text-muted hover:text-ink" href={`${c.url}?download=true`} download={c.filename}>
+                  ↓
+                </a>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

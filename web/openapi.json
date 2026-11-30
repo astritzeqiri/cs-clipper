@@ -478,6 +478,70 @@
     }
    }
   },
+  "/api/render/status": {
+   "get": {
+    "tags": [
+     "clips"
+    ],
+    "summary": "Render Status",
+    "description": "Can highlights be rendered in CS2 (HLAE) right now? Runs the recorder's checks; never starts the game.",
+    "operationId": "render_status_api_render_status_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RenderStatus"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/clips/render": {
+   "post": {
+    "tags": [
+     "clips"
+    ],
+    "summary": "Render Clips",
+    "description": "Record highlights from the demo in CS2 via HLAE (first person, no OBS recording needed).\n\nLaunches CS2 on the server PC (one launch per segment, one at a time), so only requests from that\nPC are accepted unless CLIPPER_ALLOW_REMOTE_RENDER=1.",
+    "operationId": "render_clips_api_clips_render_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RenderIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/clips": {
    "get": {
     "tags": [
@@ -578,6 +642,93 @@
         "schema": {
          "$ref": "#/components/schemas/HTTPValidationError"
         }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/faceit/demos/upload": {
+   "post": {
+    "tags": [
+     "faceit"
+    ],
+    "summary": "Upload Demo",
+    "description": "Upload a match's demo (raw request body: .dem, .dem.zst or .dem.gz) and link it to the FACEIT match.\n\n`match` is a match id or match room URL; if omitted it is read from `filename` (FACEIT demo files are\nnamed `<match_id>-1-1.dem.zst`). The demo is saved in the demos folder as `<match_id>-1-1.dem`,\nindexed, and analysis starts right away. An existing demo for the match needs `replace=true`.",
+    "operationId": "upload_demo_api_faceit_demos_upload_post",
+    "parameters": [
+     {
+      "name": "match",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Match"
+      }
+     },
+     {
+      "name": "filename",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Filename"
+      }
+     },
+     {
+      "name": "replace",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Replace"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DemoUploadOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/octet-stream": {
+       "schema": {
+        "type": "string",
+        "format": "binary"
        }
       }
      }
@@ -734,6 +885,30 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/whoami": {
+   "get": {
+    "tags": [
+     "meta"
+    ],
+    "summary": "Whoami",
+    "description": "How the server sees this request (used to decide who may start renders).",
+    "operationId": "whoami_api_whoami_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Whoami Api Whoami Get"
         }
        }
       }
@@ -1049,6 +1224,30 @@
        }
       ],
       "title": "Recording Path"
+     },
+     "faceit_match_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Faceit Match Id",
+      "description": "FACEIT match id, from the demo's filename"
+     },
+     "match_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Match Date",
+      "description": "When the FACEIT match was played (ISO 8601), if synced"
      }
     },
     "type": "object",
@@ -1063,6 +1262,28 @@
      "error"
     ],
     "title": "DemoOut"
+   },
+   "DemoUploadOut": {
+    "properties": {
+     "match_id": {
+      "type": "string",
+      "title": "Match Id"
+     },
+     "demo": {
+      "$ref": "#/components/schemas/DemoOut"
+     },
+     "job": {
+      "$ref": "#/components/schemas/Job",
+      "description": "Analysis job started for the uploaded demo"
+     }
+    },
+    "type": "object",
+    "required": [
+     "match_id",
+     "demo",
+     "job"
+    ],
+    "title": "DemoUploadOut"
    },
    "FaceitMatchOut": {
     "properties": {
@@ -1521,6 +1742,107 @@
      "mtime"
     ],
     "title": "Recording"
+   },
+   "RenderCheck": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "ok": {
+      "type": "boolean",
+      "title": "Ok"
+     },
+     "fatal": {
+      "type": "boolean",
+      "title": "Fatal"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "ok",
+     "fatal",
+     "detail"
+    ],
+    "title": "RenderCheck"
+   },
+   "RenderIn": {
+    "properties": {
+     "demo_id": {
+      "type": "integer",
+      "title": "Demo Id"
+     },
+     "highlight_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Highlight Ids"
+     }
+    },
+    "type": "object",
+    "required": [
+     "demo_id",
+     "highlight_ids"
+    ],
+    "title": "RenderIn"
+   },
+   "RenderStatus": {
+    "properties": {
+     "available": {
+      "type": "boolean",
+      "title": "Available",
+      "description": "The HLAE recorder is installed and configured"
+     },
+     "ok": {
+      "type": "boolean",
+      "title": "Ok",
+      "description": "All safety/install checks pass right now (e.g. CS2 and FACEIT not running)"
+     },
+     "busy": {
+      "type": "boolean",
+      "title": "Busy",
+      "description": "A render is running"
+     },
+     "allowed_here": {
+      "type": "boolean",
+      "title": "Allowed Here",
+      "description": "This device may start renders (renders launch CS2 on the server PC)"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "checks": {
+      "items": {
+       "$ref": "#/components/schemas/RenderCheck"
+      },
+      "type": "array",
+      "title": "Checks",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "available",
+     "ok",
+     "busy",
+     "allowed_here"
+    ],
+    "title": "RenderStatus"
    },
    "RosterOut": {
     "properties": {

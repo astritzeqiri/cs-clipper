@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api, type Demo, type Recording } from "../api/client";
+import { api, type Demo, type Recording, type RenderStatus } from "../api/client";
 import { useFeedback } from "../lib/feedback";
 import { fmtSize } from "../lib/format";
 
@@ -10,8 +10,132 @@ type Props = {
   onCut: () => void;
 };
 
-/** Recording picker, sync offset (or round-1 calibration) and the cut button. */
+/** Clip source: render in CS2 with HLAE, or cut from a recording (picker + sync offset). */
 export default function CutPanel({ demo, highlightIds, onCut }: Props) {
+  const [source, setSource] = useState<"render" | "recording">("render");
+  return (
+    <section className="card p-4 sm:p-5" aria-label="Make clips">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-semibold">Make clips</h2>
+        <div className="inline-flex rounded-md border border-line p-0.5 text-xs" role="tablist" aria-label="Clip source">
+          {(["render", "recording"] as const).map((m) => (
+            <button
+              key={m}
+              role="tab"
+              aria-selected={source === m}
+              onClick={() => setSource(m)}
+              className={`rounded px-2.5 py-1 ${source === m ? "bg-panel-2 text-ink" : "text-muted"}`}
+            >
+              {m === "render" ? "Render in CS2" : "Cut from recording"}
+            </button>
+          ))}
+        </div>
+      </div>
+      {source === "render" ? (
+        <RenderPanel demo={demo} highlightIds={highlightIds} onCut={onCut} />
+      ) : (
+        <RecordingCut demo={demo} highlightIds={highlightIds} onCut={onCut} />
+      )}
+    </section>
+  );
+}
+
+/** Render the selected highlights in CS2 (HLAE recorder on the server PC). */
+function RenderPanel({ highlightIds, demo, onCut }: Props) {
+  const { error, track, toast } = useFeedback();
+  const [status, setStatus] = useState<RenderStatus | null>(null);
+  const [checking, setChecking] = useState(false);
+
+  const check = () => {
+    setChecking(true);
+    api
+      .renderStatus()
+      .then(setStatus)
+      .catch(error)
+      .finally(() => setChecking(false));
+  };
+
+  useEffect(() => {
+    check();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const render = async () => {
+    try {
+      const job = await api.render({ demo_id: demo.id, highlight_ids: highlightIds });
+      track(job, (done) => {
+        const r = done.result as { clip_ids?: number[]; errors?: string[] } | null;
+        const n = r?.clip_ids?.length ?? 0;
+        const failed = r?.errors?.length ?? 0;
+        toast(
+          `Rendered ${n} clip${n === 1 ? "" : "s"}${failed ? `, ${failed} failed` : ""}. Open the Clips page to watch them.`,
+          failed ? "error" : "success",
+        );
+        onCut();
+        check();
+      });
+    } catch (e) {
+      error(e);
+    }
+  };
+
+  const failed = status?.checks.filter((c) => !c.ok && c.fatal) ?? [];
+  const ready = highlightIds.length > 0 && status?.available && status.ok && status.allowed_here;
+
+  return (
+    <div>
+      <p className="text-sm text-muted">
+        Records the selected highlights from the demo in first person: CS2 is started once through HLAE (insecure,
+        LAN-only, local demo playback), jumps from highlight to highlight recording each one, then closes. About 30 s
+        to start plus ~15–25 s per highlight. One render at a time.
+      </p>
+      <div className="mt-3 rounded-md border border-line px-3 py-2 text-xs">
+        {!status ? (
+          <span className="text-muted">Checking the recorder…</span>
+        ) : !status.available ? (
+          <span className="text-bad">Recorder not available: {status.error}</span>
+        ) : status.busy ? (
+          <span className="text-[#ffc89e]">A render is running right now; new renders wait for it.</span>
+        ) : status.ok ? (
+          <span className="text-ok">Recorder ready (CS2 and FACEIT are closed).</span>
+        ) : (
+          <div className="text-bad">
+            Can't render right now:
+            <ul className="mt-1 list-disc pl-5">
+              {failed.map((c) => (
+                <li key={c.name}>
+                  {c.name}: {c.detail}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {status && !status.allowed_here && (
+          <p className="mt-1 text-[#ffc89e]">
+            Rendering starts CS2 on the server PC, so it can only be started from that PC. You can still browse and
+            watch clips from here.
+          </p>
+        )}
+      </div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+        <button className="text-sm text-muted hover:text-ink" onClick={check} disabled={checking}>
+          {checking ? "Checking…" : "Re-check"}
+        </button>
+        <div className="flex items-center gap-3">
+          <Link to={`/clips?demo=${demo.id}`} className="text-sm text-muted hover:text-ink">
+            View clips
+          </Link>
+          <button className="btn-primary" disabled={!ready} onClick={render}>
+            Render {highlightIds.length} selected clip{highlightIds.length === 1 ? "" : "s"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Recording picker, sync offset (or round-1 calibration) and the cut button. */
+function RecordingCut({ demo, highlightIds, onCut }: Props) {
   const { error, track, toast } = useFeedback();
   const [recordings, setRecordings] = useState<Recording[]>([]);
   const [recording, setRecording] = useState(demo.recording_path ?? "");
@@ -81,8 +205,7 @@ export default function CutPanel({ demo, highlightIds, onCut }: Props) {
   const ready = highlightIds.length > 0 && recording && (mode === "offset" ? offset !== "" : round1 !== "");
 
   return (
-    <section className="card p-4 sm:p-5" aria-label="Cut clips">
-      <h2 className="mb-4 font-semibold">Cut clips</h2>
+    <div>
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <div>
           <label className="label" htmlFor="recording">
@@ -162,7 +285,7 @@ export default function CutPanel({ demo, highlightIds, onCut }: Props) {
           Fast cut (no re-encode, snaps to keyframes)
         </label>
         <div className="flex items-center gap-3">
-          <Link to="/clips" className="text-sm text-muted hover:text-ink">
+          <Link to={`/clips?demo=${demo.id}`} className="text-sm text-muted hover:text-ink">
             View clips
           </Link>
           <button className="btn-primary" disabled={!ready} onClick={cut}>
@@ -170,6 +293,6 @@ export default function CutPanel({ demo, highlightIds, onCut }: Props) {
           </button>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

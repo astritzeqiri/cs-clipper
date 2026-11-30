@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { api, type Clip } from "../api/client";
+import { Link, useSearchParams } from "react-router-dom";
+import { api, type Clip, type Demo } from "../api/client";
 import { Empty, PageHeader, Spinner, TypeBadge } from "../components/ui";
 import { useFeedback } from "../lib/feedback";
-import { cx, fmtSize } from "../lib/format";
+import { cx, fmtDate, fmtSize, mapLabel } from "../lib/format";
 
 export default function ClipsPage() {
   const { error, toast } = useFeedback();
@@ -11,18 +11,46 @@ export default function ClipsPage() {
   const [player, setPlayer] = useState<string>("");
   const [confirming, setConfirming] = useState<number | null>(null);
 
-  const load = useCallback(() => api.clips().then(setClips).catch(error), [error]);
+  const [demos, setDemos] = useState<Demo[]>([]);
+  const load = useCallback(
+    () =>
+      Promise.all([api.clips(), api.demos()])
+        .then(([c, d]) => {
+          setClips(c);
+          setDemos(d);
+        })
+        .catch(error),
+    [error],
+  );
   useEffect(() => {
     load();
   }, [load]);
 
+  const [params, setParams] = useSearchParams();
+  const demoId = params.get("demo") ? Number(params.get("demo")) : null;
+  const inMatch = useMemo(
+    () => (clips ?? []).filter((c) => demoId == null || c.demo_id === demoId),
+    [clips, demoId],
+  );
+  const shown = inMatch.filter((c) => !player || c.player === player);
+
   const players = useMemo(() => {
     const c: Record<string, number> = {};
-    for (const x of clips ?? []) c[x.player] = (c[x.player] ?? 0) + 1;
+    for (const x of inMatch) c[x.player] = (c[x.player] ?? 0) + 1;
     return Object.entries(c).sort((a, b) => b[1] - a[1]);
-  }, [clips]);
+  }, [inMatch]);
 
-  const shown = (clips ?? []).filter((c) => !player || c.player === player);
+  /** Matches that have clips, newest first, labelled "Mirage · Nov 27, 2026 …". */
+  const matches = useMemo(() => {
+    const counts: Record<number, number> = {};
+    for (const c of clips ?? []) if (c.demo_id != null) counts[c.demo_id] = (counts[c.demo_id] ?? 0) + 1;
+    return demos
+      .filter((d) => counts[d.id])
+      .map((d) => ({ demo: d, n: counts[d.id] }))
+      .sort((a, b) => (b.demo.match_date ?? b.demo.date).localeCompare(a.demo.match_date ?? a.demo.date));
+  }, [clips, demos]);
+  const matchLabel = (d: Demo) => `${mapLabel(d.map)} · ${fmtDate(d.match_date ?? d.date)}`;
+  const current = demos.find((d) => d.id === demoId);
 
   const remove = async (c: Clip) => {
     try {
@@ -37,7 +65,16 @@ export default function ClipsPage() {
 
   return (
     <>
-      <PageHeader title="Clips" subtitle={clips ? `${clips.length} clips in your output folder` : undefined} />
+      <PageHeader
+        title="Clips"
+        subtitle={
+          clips
+            ? current
+              ? `${inMatch.length} clips from ${matchLabel(current)}`
+              : `${clips.length} clips from ${matches.length} match${matches.length === 1 ? "" : "es"}`
+            : undefined
+        }
+      />
       {clips === null ? (
         <div className="flex justify-center py-20">
           <Spinner />
@@ -49,8 +86,34 @@ export default function ClipsPage() {
         </Empty>
       ) : (
         <>
+          <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Filter by match">
+            {[{ demo: null as Demo | null, n: clips.length }, ...matches].map(({ demo, n }) => {
+              const active = (demo?.id ?? null) === demoId;
+              return (
+                <button
+                  key={demo?.id ?? "all"}
+                  aria-pressed={active}
+                  onClick={() => {
+                    setPlayer("");
+                    setParams(demo ? { demo: String(demo.id) } : {});
+                  }}
+                  className={cx(
+                    "rounded-md border px-3 py-1 text-xs",
+                    active ? "border-accent bg-accent/15 text-accent" : "border-line text-muted hover:text-ink",
+                  )}
+                >
+                  {demo ? matchLabel(demo) : "All matches"} <span className="opacity-70">{n}</span>
+                </button>
+              );
+            })}
+            {current && (
+              <Link to={`/demos/${current.id}`} className="ml-auto self-center text-xs text-muted hover:text-ink">
+                Open match →
+              </Link>
+            )}
+          </div>
           <div className="mb-5 flex flex-wrap gap-1.5" role="group" aria-label="Filter by player">
-            {[["", clips.length] as [string, number], ...players].map(([name, n]) => (
+            {[["", inMatch.length] as [string, number], ...players].map(([name, n]) => (
               <button
                 key={name || "all"}
                 aria-pressed={player === name}

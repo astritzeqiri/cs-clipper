@@ -14,6 +14,8 @@ export type Clip = S["ClipOut"];
 export type Recording = S["Recording"];
 export type PathCheck = S["PathCheck"];
 export type CutIn = S["CutIn"];
+export type RenderIn = S["RenderIn"];
+export type RenderStatus = S["RenderStatus"];
 
 export class ApiError extends Error {
   constructor(
@@ -73,6 +75,8 @@ export const api = {
 
   recordings: () => request<Recording[]>("GET", "/api/recordings"),
   cut: (body: CutIn) => request<Job>("POST", "/api/clips/cut", body),
+  renderStatus: () => request<RenderStatus>("GET", "/api/render/status"),
+  render: (body: RenderIn) => request<Job>("POST", "/api/clips/render", body),
   clips: () => request<Clip[]>("GET", "/api/clips"),
   deleteClip: (id: number) => request<void>("DELETE", `/api/clips/${id}`),
 
@@ -80,7 +84,38 @@ export const api = {
 };
 
 export type FaceitMatch = S["FaceitMatchOut"];
+export type DemoUpload = S["DemoUploadOut"];
+
+/** Upload a demo file for a FACEIT match (XHR so we get upload progress for big files). */
+function uploadDemo(
+  file: File,
+  opts: { match?: string; replace?: boolean; onProgress?: (fraction: number) => void },
+): Promise<DemoUpload> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `/api/faceit/demos/upload${q({ match: opts.match, filename: file.name, replace: opts.replace || undefined })}`);
+    xhr.setRequestHeader("Content-Type", "application/octet-stream");
+    xhr.upload.onprogress = (e) => e.lengthComputable && opts.onProgress?.(e.loaded / e.total);
+    xhr.onerror = () => reject(new ApiError("Upload failed (network error)", 0, null));
+    xhr.onload = () => {
+      let data: { detail?: unknown } | null = null;
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch {
+        /* not JSON */
+      }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(data as DemoUpload);
+      else {
+        const detail = data?.detail;
+        reject(new ApiError(typeof detail === "string" ? detail : `Upload failed (${xhr.status})`, xhr.status, detail));
+      }
+    };
+    xhr.send(file);
+  });
+}
+
 export const faceit = {
   matches: () => request<FaceitMatch[]>("GET", "/api/faceit/matches"),
   sync: (body: S["SyncIn"]) => request<Job>("POST", "/api/faceit/sync", body),
+  uploadDemo,
 };

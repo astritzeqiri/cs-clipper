@@ -7,6 +7,11 @@ In production it also serves the built React app from web/dist.
 
 from __future__ import annotations
 
+import ipaddress
+import os
+import socket
+import sqlite3
+from datetime import datetime, timezone
 from collections import Counter
 from pathlib import Path
 from typing import Literal
@@ -29,9 +34,88 @@ from .models import Highlight, Player
 WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
 PATH_FIELDS = {"demos_dir": True, "recordings_dir": False, "output_dir": True}  # field -> needs write
 
+LOCAL_HOSTS = ["127.0.0.1", "localhost", "testserver"]
+TAILNET = ipaddress.ip_network("100.64.0.0/10")  # Tailscale's address range
+
+
+def lan_hosts() -> list[str]:
+    """This PC's hostname and IPv4 addresses, for Host-header checks when serving on the LAN."""
+    names = {socket.gethostname(), socket.gethostname().lower()}
+    try:
+        names |= {ai[4][0] for ai in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)}
+    except OSError:
+        pass
+    return sorted(names)
+
+
+def allowed_hosts() -> list[str]:
+    """Host headers we answer to. Localhost only, unless CLIPPER_LAN=1 (adds this PC's LAN names/IPs)
+    or CLIPPER_ALLOWED_HOSTS lists extra names. Keeps DNS-rebinding protection either way."""
+    hosts = list(LOCAL_HOSTS)
+    if os.environ.get("CLIPPER_LAN") == "1":
+        hosts += lan_hosts()
+    hosts += [h.strip() for h in os.environ.get("CLIPPER_ALLOWED_HOSTS", "").split(",") if h.strip()]
+    return hosts
+
+
 app = FastAPI(title="clipper", version="0.1.0", description="Find CS2 demo highlights and cut them into clips.")
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts())
 jobs = JobRunner()
+
+
+def is_local_request(request: Request) -> bool:
+    """True when the request comes from this PC (loopback). Used to keep game launches local.
+
+    Requests relayed by a local proxy (e.g. `tailscale serve`) also arrive from 127.0.0.1, so
+    anything carrying proxy headers counts as remote.
+    """
+    proxied = ("x-forwarded-for", "forwarded", "x-real-ip", "tailscale-user-login", "tailscale-user-name")
+    if any(h in request.headers for h in proxied):
+        return False
+    host = request.client.host if request.client else ""
+    if host == "testclient":
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    # loopback, or this PC talking to itself through its own LAN address (http://<LAN IP>:8765 / http://<PC name>:8765)
+    return ip.is_loopback or host in own_ips()
+
+
+def own_ips() -> set[str]:
+    """This PC's own IP addresses (a TCP connection can't come from one of these unless it's from this PC)."""
+    out: set[str] = set()
+    for h in lan_hosts():
+        try:
+            ipaddress.ip_address(h)
+            out.add(h)
+        except ValueError:
+            pass
+    return out
+
+
+def is_tailscale_request(request: Request) -> bool:
+    """Relayed by `tailscale serve` on this PC from one of your tailnet devices.
+
+    tailscaled connects from loopback with X-Forwarded-For = the device's tailnet IP (100.64.0.0/10)
+    and Tailscale-User-Login = the signed-in user. uvicorn only honours X-Forwarded-For from loopback,
+    so the client address below is the tailnet IP; a LAN client faking the headers keeps its LAN IP.
+    """
+    host = request.client.host if request.client else ""
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return ip in TAILNET and bool(request.headers.get("tailscale-user-login"))
+
+
+def render_allowed(request: Request) -> bool:
+    """Rendering launches CS2 on this PC. Allowed from this PC itself; from your Tailscale devices when
+    CLIPPER_ALLOW_TAILSCALE_RENDER=1; from anywhere on the network only with CLIPPER_ALLOW_REMOTE_RENDER=1."""
+    if is_local_request(request) or os.environ.get("CLIPPER_ALLOW_REMOTE_RENDER") == "1":
+        return True
+    return os.environ.get("CLIPPER_ALLOW_TAILSCALE_RENDER") == "1" and is_tailscale_request(request)
 
 
 @app.exception_handler(ClipperError)
@@ -103,6 +187,8 @@ class DemoOut(BaseModel):
     highlight_count: int = 0
     sync_offset: float | None = None
     recording_path: str | None = None
+    faceit_match_id: str | None = Field(None, description="FACEIT match id, from the demo's filename")
+    match_date: str | None = Field(None, description="When the FACEIT match was played (ISO 8601), if synced")
 
 
 class PlayerOut(Player):
@@ -135,6 +221,27 @@ class CutIn(BaseModel):
     offset: float | None = Field(None, description="Seconds: recording time = demo time + offset")
     round1_at: str | None = Field(None, description="Recording timestamp (m:ss) when round 1 goes live")
     fast: bool = False
+
+
+class RenderIn(BaseModel):
+    demo_id: int
+    highlight_ids: list[int] = Field(min_length=1)
+
+
+class RenderCheck(BaseModel):
+    name: str
+    ok: bool
+    fatal: bool
+    detail: str
+
+
+class RenderStatus(BaseModel):
+    available: bool = Field(description="The HLAE recorder is installed and configured")
+    ok: bool = Field(description="All safety/install checks pass right now (e.g. CS2 and FACEIT not running)")
+    busy: bool = Field(description="A render is running")
+    allowed_here: bool = Field(description="This device may start renders (renders launch CS2 on the server PC)")
+    error: str | None = None
+    checks: list[RenderCheck] = []
 
 
 class Recording(BaseModel):
@@ -178,8 +285,18 @@ def _settings_out(s: Settings) -> SettingsOut:
 
 
 def _demo_out(info: demos_mod.DemoInfo) -> DemoOut:
-    out = DemoOut(**info.__dict__)
+    from .api import parse_match_id
+
+    out = DemoOut(**info.__dict__, faceit_match_id=parse_match_id(info.filename))
     with db.connect() as conn:
+        if out.faceit_match_id:
+            try:
+                fm = conn.execute("SELECT COALESCE(finished_at, started_at) AS ts FROM faceit_matches WHERE match_id = ?",
+                                  (out.faceit_match_id,)).fetchone()
+            except sqlite3.OperationalError:  # FACEIT table not created yet
+                fm = None
+            if fm and fm["ts"]:
+                out.match_date = datetime.fromtimestamp(fm["ts"], tz=timezone.utc).isoformat()
         row = conn.execute("SELECT sync_offset, recording_path FROM demos WHERE id = ?", (info.id,)).fetchone()
         if row:
             out.sync_offset, out.recording_path = row["sync_offset"], row["recording_path"]
@@ -301,19 +418,7 @@ def get_players(demo_id: int) -> RosterOut:
 def analyze_demos(body: AnalyzeIn) -> list[Job]:
     """Parse (once, cached) and find highlights; one background job per demo."""
     s = _settings()
-    out = []
-    for demo_id in body.demo_ids:
-        info = _get_demo(demo_id, s)
-
-        def run(ctx: JobContext, info: demos_mod.DemoInfo = info) -> dict:
-            ctx.update(0.05, "Parsing demo")
-            steps = iter([0.15, 0.3, 0.45, 0.6, 0.7, 0.8, 0.9])
-            match = analyze_mod.analyze(info, s, force=body.force,
-                                        progress=lambda m: ctx.update(next(steps, 0.95), m))
-            return {"demo_id": info.id, "rounds": len(match.rounds), "players": len(match.players)}
-
-        out.append(jobs.submit("analyze", f"Analyze {info.filename}", run))
-    return out
+    return [_start_analysis(_get_demo(demo_id, s), s, body.force) for demo_id in body.demo_ids]
 
 
 @app.post("/api/demos/{demo_id}/placeholder", response_model=Job, tags=["demos"])
@@ -384,6 +489,47 @@ def cut_clips(body: CutIn) -> Job:
     return jobs.submit("cut", f"Cut {len(hl)} clip(s) from {rec.name}", run)
 
 
+@app.get("/api/render/status", response_model=RenderStatus, tags=["clips"])
+def render_status(request: Request) -> RenderStatus:
+    """Can highlights be rendered in CS2 (HLAE) right now? Runs the recorder's checks; never starts the game."""
+    from . import render as render_mod
+
+    return RenderStatus(**render_mod.status(), allowed_here=render_allowed(request))
+
+
+@app.post("/api/clips/render", response_model=Job, tags=["clips"])
+def render_clips(body: RenderIn, request: Request) -> Job:
+    """Record highlights from the demo in CS2 via HLAE (first person, no OBS recording needed).
+
+    Launches CS2 on the server PC (one launch per segment, one at a time), so only requests from that
+    PC are accepted unless CLIPPER_ALLOW_REMOTE_RENDER=1.
+    """
+    from . import render as render_mod
+
+    if not render_allowed(request):
+        raise HTTPException(403, "Rendering starts CS2 on the server PC, so it can only be started from that PC"
+                                 " (or your Tailscale devices, if enabled).")
+    s = _settings()
+    info = _get_demo(body.demo_id, s)
+    if not info.path.lower().endswith(".dem"):
+        raise ClipperError(f"{info.filename} is not a decompressed .dem file yet; rescan the demos folder.")
+    hl = analyze_mod.get_highlights(info.id, ids=body.highlight_ids)
+    if not hl:
+        raise ClipperError("None of those highlights exist (re-analysis changes highlight ids; reload the page).")
+    st = render_mod.status()
+    if not st["available"]:
+        raise ClipperError(st["error"])
+    if not st["ok"] and not st["busy"]:
+        failed = "; ".join(f"{c['name']}: {c['detail']}" for c in st["checks"] if not c["ok"] and c["fatal"])
+        raise ClipperError(f"Can't render right now: {failed}")
+
+    def run(ctx: JobContext) -> dict:
+        return render_mod.render_many(hl, info.path, s, map_name=info.map,
+                                      progress=lambda i, n, m: ctx.update(i / n if n else 1.0, m))
+
+    return jobs.submit("render", f"Render {len(hl)} highlight(s) in CS2", run)
+
+
 @app.get("/api/clips", response_model=list[ClipOut], tags=["clips"])
 def list_clips() -> list[ClipOut]:
     return [_clip_out(c) for c in clips_mod.list_clips()]
@@ -425,6 +571,97 @@ class SyncIn(BaseModel):
     limit: int = Field(20, ge=1, le=100)
     download: bool = False
     match_ids: list[str] | None = None
+
+
+MAX_DEMO_UPLOAD = 3 * 1024**3  # 3 GB: an uncompressed CS2 demo is ~100-500 MB
+
+
+class DemoUploadOut(BaseModel):
+    match_id: str
+    demo: DemoOut
+    job: Job = Field(description="Analysis job started for the uploaded demo")
+
+
+def _start_analysis(info: demos_mod.DemoInfo, s: Settings, force: bool = False) -> Job:
+    def run(ctx: JobContext) -> dict:
+        ctx.update(0.05, "Parsing demo")
+        steps = iter([0.15, 0.3, 0.45, 0.6, 0.7, 0.8, 0.9])
+        match = analyze_mod.analyze(info, s, force=force, progress=lambda m: ctx.update(next(steps, 0.95), m))
+        return {"demo_id": info.id, "rounds": len(match.rounds), "players": len(match.players)}
+
+    return jobs.submit("analyze", f"Analyze {info.filename}", run)
+
+
+@app.post("/api/faceit/demos/upload", response_model=DemoUploadOut, tags=["faceit"],
+          openapi_extra={"requestBody": {"required": True, "content": {
+              "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}}})
+async def upload_demo(request: Request, match: str | None = None, filename: str | None = None,
+                      replace: bool = False) -> DemoUploadOut:
+    """Upload a match's demo (raw request body: .dem, .dem.zst or .dem.gz) and link it to the FACEIT match.
+
+    `match` is a match id or match room URL; if omitted it is read from `filename` (FACEIT demo files are
+    named `<match_id>-1-1.dem.zst`). The demo is saved in the demos folder as `<match_id>-1-1.dem`,
+    indexed, and analysis starts right away. An existing demo for the match needs `replace=true`.
+    """
+    from starlette.concurrency import run_in_threadpool
+
+    from . import api as faceit
+
+    mid = faceit.parse_match_id(match) or faceit.parse_match_id(filename)
+    if not mid:
+        raise HTTPException(400, "Which match is this? Pass the match id or match room URL "
+                                 "(or keep FACEIT's original filename, which contains it).")
+    s = _settings()
+    if err := validate_dir(s.demos_dir, write=True):
+        raise ClipperError(f"Demos folder {s.demos_dir or '(not set)'}: {err}")
+    root = safe_path(s.demos_dir, s)
+    existing = faceit.local_demos_by_match(s).get(mid)
+    if existing and not replace:
+        raise HTTPException(409, f"Match {mid} already has a demo on disk ({existing.name}). Use replace to overwrite.")
+
+    part = root / f".upload-{mid}.part"
+    size, head = 0, b""
+    try:
+        with part.open("wb") as f:
+            async for chunk in request.stream():
+                if len(head) < 8:
+                    head = (head + chunk)[:8]
+                size += len(chunk)
+                if size > MAX_DEMO_UPLOAD:
+                    raise HTTPException(413, "Demo is larger than 3 GB.")
+                f.write(chunk)
+        kind = ("zstd" if head.startswith(demos_mod.ZSTD_MAGIC) else "gzip" if head.startswith(demos_mod.GZIP_MAGIC)
+                else "dem" if head.startswith(demos_mod.DEM_MAGIC) else None)
+        if kind is None:
+            raise HTTPException(400, "That file is not a CS2 demo (.dem) or a compressed demo (.dem.zst / .dem.gz).")
+
+        dest = root / faceit.match_demo_name(mid)
+        if existing:  # replace: drop the old demo (and its archive) for this match
+            for old in {existing, demos_mod.decompressed_name(existing), dest}:
+                if old.exists() and old.resolve().is_relative_to(root):
+                    old.unlink()
+            for arch in root.glob(f"{mid}*"):
+                if arch.name.endswith(demos_mod.COMPRESSED_SUFFIXES) and arch.is_file():
+                    arch.unlink()
+        if kind == "dem":
+            part.replace(dest)
+        else:
+            await run_in_threadpool(demos_mod.decompress, part, dest)  # validates the result is a CS2 demo
+    finally:
+        part.unlink(missing_ok=True)
+
+    def index() -> demos_mod.DemoInfo:
+        with db.connect() as conn:
+            info = demos_mod.index_demo(conn, dest.resolve())
+        faceit.ensure_match_row(s, mid)
+        return info
+
+    info = await run_in_threadpool(index)
+    if info.error:
+        dest.unlink(missing_ok=True)
+        raise ClipperError(f"Uploaded demo can't be read: {info.error}")
+    job = _start_analysis(info, s, force=bool(existing))
+    return DemoUploadOut(match_id=mid, demo=_demo_out(info), job=job)
 
 
 @app.get("/api/faceit/matches", response_model=list[FaceitMatchOut], tags=["faceit"])
@@ -479,6 +716,19 @@ def get_job(job_id: str) -> Job:
     return job
 
 
+@app.get("/api/whoami", tags=["meta"])
+def whoami(request: Request) -> dict:
+    """How the server sees this request (used to decide who may start renders)."""
+    return {
+        "client": request.client.host if request.client else None,
+        "local": is_local_request(request),
+        "tailscale": is_tailscale_request(request),
+        "tailscale_user": request.headers.get("tailscale-user-login"),
+        "forwarded_for": request.headers.get("x-forwarded-for"),
+        "render_allowed": render_allowed(request),
+    }
+
+
 @app.get("/api/health", tags=["meta"])
 def health() -> dict:
     return {"ok": True, "home": str(app_home())}
@@ -499,8 +749,10 @@ if WEB_DIST.is_dir():
         return FileResponse(WEB_DIST / "index.html")
 
 
-def serve(port: int = 8765, reload: bool = False) -> None:
-    """Run the server on localhost only."""
+def serve(port: int = 8765, reload: bool = False, lan: bool = False) -> None:
+    """Run the server on localhost, or with `lan` on all interfaces (this PC's LAN names/IPs allowed)."""
     import uvicorn
 
-    uvicorn.run("clipper.server:app", host="127.0.0.1", port=port, reload=reload)
+    if lan:
+        os.environ["CLIPPER_LAN"] = "1"  # read by allowed_hosts() when the app module loads
+    uvicorn.run("clipper.server:app", host="0.0.0.0" if lan else "127.0.0.1", port=port, reload=reload)

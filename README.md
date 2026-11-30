@@ -91,7 +91,12 @@ make serve      # production: builds the UI, then one server on http://127.0.0.1
    score, filterable by type and groupable by player. Tick the ones you want, pick a recording, set the sync, and
    press *Cut selected clips*.
 4. **Clips:** watch, download or delete.
-5. **FACEIT:** refresh your recent matches; download new demos if you have a Downloads API token.
+5. **FACEIT:** refresh your recent matches; download new demos if you have a Downloads API token, or press
+   **Upload demo** on a match to send its `.dem` / `.dem.zst` from any device. It's saved on the PC as
+   `<match_id>-1-1.dem`, analyzed automatically, and the row then links to *Highlights & render* and that
+   match's clips. The header's **Upload demo** adds a match from the file name (or a pasted match room link),
+   so it also works without an API key. API: `POST /api/faceit/demos/upload?match=<id or URL>&filename=…`
+   (raw file as the body; `replace=true` overwrites).
 
 ### CLI
 
@@ -111,6 +116,33 @@ uv run clipper matches --limit 20                     # FACEIT match history
 uv run clipper download --limit 20                    # needs FACEIT_DOWNLOAD_TOKEN
 uv run clipper serve
 ```
+
+### Rendering in CS2 (HLAE), no OBS recording needed
+
+On the Windows PC with CS2, the match page's **Make clips → Render in CS2** records each selected highlight
+straight from the demo in first person, using the HLAE recorder project (`../recorder`, override with
+`CLIPPER_RECORDER_DIR`; its config is `<recorder>/config.json` or `CLIPPER_RECORDER_CONFIG`). One CS2 launch per
+highlight segment, one at a time; multi-part highlights are joined. All of the recorder's safety rules apply
+(HLAE + `-insecure +sv_lan 1`, local demo only, refuses while FACEIT or CS2 is running).
+
+- `GET /api/render/status`: recorder checks (never launches the game)
+- `POST /api/clips/render` `{demo_id, highlight_ids}`: returns a job; poll `GET /api/jobs/{id}`
+
+### On your local network
+
+```powershell
+.\.venv\Scripts\clipper.exe serve --lan          # http://<this PC's IP>:8765 (prints the addresses)
+```
+
+`--lan` binds to all interfaces and adds this PC's hostname/IPs to the Host allow-list (extra names, e.g. a
+Tailscale IP: `CLIPPER_ALLOWED_HOSTS=100.x.y.z`). Other devices can browse demos, highlights, upload demos and
+watch/download clips. **Starting a render** (it launches CS2 on the PC) is allowed from the PC itself and, with
+`CLIPPER_ALLOW_TAILSCALE_RENDER=1`, from your Tailscale devices via `tailscale serve` (identified by the
+Tailscale-User-Login header plus a 100.64.0.0/10 client address; plain LAN clients can't fake that).
+`CLIPPER_ALLOW_REMOTE_RENDER=1` allows everyone. `GET /api/whoami` shows how the server sees a request.
+Plain LAN access needs Windows Firewall to allow inbound TCP 8765; `tailscale serve` doesn't.
+
+`start-server.ps1` starts it with this PC's settings (LAN + Tailscale, Tailscale renders allowed).
 
 ---
 

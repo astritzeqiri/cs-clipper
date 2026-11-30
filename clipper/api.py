@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -244,10 +245,36 @@ def local_demos_by_match(settings: Settings) -> dict[str, Path]:
         # match ids look like 1-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx (6 dash-separated parts)
         parts = name.split("-")
         if len(parts) >= 6:
-            mid = "-".join(parts[:6])
+            mid = "-".join(parts[:6]).lower()
             if mid not in out or name.endswith(".dem"):
                 out[mid] = p
     return out
+
+
+MATCH_ID_RE = re.compile(r"1-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
+
+
+def parse_match_id(text: str | None) -> str | None:
+    """Find a FACEIT match id in a match id, a match room URL or a demo filename."""
+    m = MATCH_ID_RE.search(text or "")
+    return m.group(0).lower() if m else None
+
+
+def match_demo_name(match_id: str) -> str:
+    """The filename an uploaded demo gets, so it links to its match like a FACEIT download."""
+    return f"{match_id}-1-1.dem"
+
+
+def ensure_match_row(settings: Settings, match_id: str, home: Path | None = None) -> None:
+    """Make sure the match is listed on the FACEIT page (even without an API key) and marked as on disk."""
+    with db.connect(home) as conn:
+        conn.executescript(SCHEMA)
+        conn.execute(
+            "INSERT INTO faceit_matches (match_id, nickname, faceit_url, status, result) VALUES (?,?,?,?,?)"
+            " ON CONFLICT(match_id) DO UPDATE SET status = 'downloaded', error = NULL",
+            (match_id, settings.faceit_username, f"https://www.faceit.com/en/cs2/room/{match_id}",
+             "downloaded", "unknown"),
+        )
 
 
 def _row_to_match(row: Any, local: dict[str, Path]) -> FaceitMatch:
@@ -268,7 +295,9 @@ def cached_matches(settings: Settings, home: Path | None = None, limit: int = 50
     with db.connect(home) as conn:
         conn.executescript(SCHEMA)
         rows = conn.execute(
-            "SELECT * FROM faceit_matches WHERE nickname = ? ORDER BY COALESCE(finished_at, started_at) DESC LIMIT ?",
+            # nickname '' = matches added by uploading a demo before FACEIT was configured
+            "SELECT * FROM faceit_matches WHERE nickname IN (?, '')"
+            " ORDER BY COALESCE(finished_at, started_at, strftime('%s', fetched_at)) DESC LIMIT ?",
             (settings.faceit_username, limit),
         ).fetchall()
     return [_row_to_match(r, local) for r in rows]

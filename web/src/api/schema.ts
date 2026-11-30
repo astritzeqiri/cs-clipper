@@ -219,6 +219,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/render/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Render Status
+         * @description Can highlights be rendered in CS2 (HLAE) right now? Runs the recorder's checks; never starts the game.
+         */
+        get: operations["render_status_api_render_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clips/render": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Render Clips
+         * @description Record highlights from the demo in CS2 via HLAE (first person, no OBS recording needed).
+         *
+         *     Launches CS2 on the server PC (one launch per segment, one at a time), so only requests from that
+         *     PC are accepted unless CLIPPER_ALLOW_REMOTE_RENDER=1.
+         */
+        post: operations["render_clips_api_clips_render_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clips": {
         parameters: {
             query?: never;
@@ -268,6 +311,30 @@ export interface paths {
         post?: never;
         /** Delete Clip */
         delete: operations["delete_clip_api_clips__clip_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/faceit/demos/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Demo
+         * @description Upload a match's demo (raw request body: .dem, .dem.zst or .dem.gz) and link it to the FACEIT match.
+         *
+         *     `match` is a match id or match room URL; if omitted it is read from `filename` (FACEIT demo files are
+         *     named `<match_id>-1-1.dem.zst`). The demo is saved in the demos folder as `<match_id>-1-1.dem`,
+         *     indexed, and analysis starts right away. An existing demo for the match needs `replace=true`.
+         */
+        post: operations["upload_demo_api_faceit_demos_upload_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -339,6 +406,26 @@ export interface paths {
         };
         /** Get Job */
         get: operations["get_job_api_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/whoami": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whoami
+         * @description How the server sees this request (used to decide who may start renders).
+         */
+        get: operations["whoami_api_whoami_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -469,6 +556,24 @@ export interface components {
             sync_offset?: number | null;
             /** Recording Path */
             recording_path?: string | null;
+            /**
+             * Faceit Match Id
+             * @description FACEIT match id, from the demo's filename
+             */
+            faceit_match_id?: string | null;
+            /**
+             * Match Date
+             * @description When the FACEIT match was played (ISO 8601), if synced
+             */
+            match_date?: string | null;
+        };
+        /** DemoUploadOut */
+        DemoUploadOut: {
+            /** Match Id */
+            match_id: string;
+            demo: components["schemas"]["DemoOut"];
+            /** @description Analysis job started for the uploaded demo */
+            job: components["schemas"]["Job"];
         };
         /** FaceitMatchOut */
         FaceitMatchOut: {
@@ -658,6 +763,54 @@ export interface components {
             size: number;
             /** Mtime */
             mtime: number;
+        };
+        /** RenderCheck */
+        RenderCheck: {
+            /** Name */
+            name: string;
+            /** Ok */
+            ok: boolean;
+            /** Fatal */
+            fatal: boolean;
+            /** Detail */
+            detail: string;
+        };
+        /** RenderIn */
+        RenderIn: {
+            /** Demo Id */
+            demo_id: number;
+            /** Highlight Ids */
+            highlight_ids: number[];
+        };
+        /** RenderStatus */
+        RenderStatus: {
+            /**
+             * Available
+             * @description The HLAE recorder is installed and configured
+             */
+            available: boolean;
+            /**
+             * Ok
+             * @description All safety/install checks pass right now (e.g. CS2 and FACEIT not running)
+             */
+            ok: boolean;
+            /**
+             * Busy
+             * @description A render is running
+             */
+            busy: boolean;
+            /**
+             * Allowed Here
+             * @description This device may start renders (renders launch CS2 on the server PC)
+             */
+            allowed_here: boolean;
+            /** Error */
+            error?: string | null;
+            /**
+             * Checks
+             * @default []
+             */
+            checks: components["schemas"]["RenderCheck"][];
         };
         /** RosterOut */
         RosterOut: {
@@ -1130,6 +1283,59 @@ export interface operations {
             };
         };
     };
+    render_status_api_render_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenderStatus"];
+                };
+            };
+        };
+    };
+    render_clips_api_clips_render_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_clips_api_clips_get: {
         parameters: {
             query?: never;
@@ -1198,6 +1404,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_demo_api_faceit_demos_upload_post: {
+        parameters: {
+            query?: {
+                match?: string | null;
+                filename?: string | null;
+                replace?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoUploadOut"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -1321,6 +1564,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    whoami_api_whoami_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

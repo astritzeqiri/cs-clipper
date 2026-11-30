@@ -357,12 +357,22 @@ def download(
 def serve(
     port: int = typer.Option(8765, help="Port on 127.0.0.1"),
     reload: bool = typer.Option(False, help="Auto-reload on code changes (development)"),
+    lan: bool = typer.Option(False, help="Also serve on your local network (http://<this PC's IP>:<port>)"),
 ) -> None:
-    """Start the web app on http://127.0.0.1:<port> (localhost only)."""
+    """Start the web app on http://127.0.0.1:<port> (localhost only unless --lan)."""
+    import os
+
+    if lan:
+        os.environ["CLIPPER_LAN"] = "1"  # must be set before clipper.server is imported (Host allow-list)
+    from .server import lan_hosts
     from .server import serve as run_server
 
     console.print(f"clipper running at [bold]http://127.0.0.1:{port}[/]")
-    run_server(port, reload)
+    if lan:
+        for h in lan_hosts():
+            console.print(f"  on your network: [bold]http://{h}:{port}[/]")
+        console.print("  (rendering in CS2 can only be started from this PC)")
+    run_server(port, reload, lan)
 
 
 if __name__ == "__main__":
