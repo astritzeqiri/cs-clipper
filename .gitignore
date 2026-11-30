@@ -35,3 +35,6 @@ web/dist/
 .DS_Store
 .idea/
 .vscode/
+
+# Machine-specific overrides for start-server.ps1
+start-server.local.ps1
