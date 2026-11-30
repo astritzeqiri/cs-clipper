@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Run output
+*.log
+storage/
+cache/
+
+# Video / demos never belong in the repo
+*.mp4
+*.wav
+*.dem
+*.dem.zst
