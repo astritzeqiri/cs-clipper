@@ -4,7 +4,7 @@ Instead of cutting a highlight out of an OBS recording, each highlight segment i
 from the demo in first person (HLAE, frame by frame) by `recorder.HlaeRecorder`, and the
 segments are joined into one clip in the output folder.
 
-The recorder lives next to this repo by default (`../recorder`); override with
+The recorder lives in this repo's `recorder/` folder (falls back to a sibling `../recorder`); override with
 CLIPPER_RECORDER_DIR. Its config is `<recorder>/config.json` (CLIPPER_RECORDER_CONFIG).
 All CS2 safety rules (HLAE + -insecure + sv_lan 1, no FACEIT, no running CS2) are enforced
 by the recorder itself, before and during every render.
@@ -32,8 +32,15 @@ _mod: ModuleType | None = None
 
 
 def recorder_dir() -> Path:
+    """CLIPPER_RECORDER_DIR, else the in-repo `recorder/` folder, else a sibling `../recorder` checkout."""
     env = os.environ.get("CLIPPER_RECORDER_DIR")
-    return Path(env).expanduser().resolve() if env else app_home().parent / "recorder"
+    if env:
+        return Path(env).expanduser().resolve()
+    repo = Path(__file__).resolve().parent.parent
+    for candidate in (repo / "recorder", app_home() / "recorder", repo.parent / "recorder"):
+        if (candidate / "recorder.py").is_file():
+            return candidate
+    return repo / "recorder"
 
 
 def recorder_config_path() -> Path:

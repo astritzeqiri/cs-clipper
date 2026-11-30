@@ -120,7 +120,7 @@ uv run clipper serve
 ### Rendering in CS2 (HLAE), no OBS recording needed
 
 On the Windows PC with CS2, the match page's **Make clips → Render in CS2** records each selected highlight
-straight from the demo in first person, using the HLAE recorder project (`../recorder`, override with
+straight from the demo in first person, using the HLAE recorder in this repo's `recorder/` folder (see `recorder/README.md`; override with
 `CLIPPER_RECORDER_DIR`; its config is `<recorder>/config.json` or `CLIPPER_RECORDER_CONFIG`). One CS2 launch per
 highlight segment, one at a time; multi-part highlights are joined. All of the recorder's safety rules apply
 (HLAE + `-insecure +sv_lan 1`, local demo only, refuses while FACEIT or CS2 is running).
@@ -201,6 +201,7 @@ clipper/
   cli.py          typer CLI
   server.py       FastAPI (serves web/dist in production)
 web/              React + Vite + Tailwind; src/api/schema.ts is generated (make types)
+recorder/         HLAE CS2 renderer (stdlib Python) used by "Render in CS2"; own README, CLI and worker
 tests/            pytest: parsing, highlights (mocked event tables), clips (ffmpeg), API (TestClient), FACEIT (mocked HTTP)
 ```
 
