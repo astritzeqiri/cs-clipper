@@ -1,0 +1,13 @@
+{
+  "_comment": "Copy to worker.json on the render machine. Put the token in env RECORDER_WORKER_TOKEN rather than here.",
+  "backend_url": "http://127.0.0.1:8765",
+  "worker_id": "",
+  "recorder_config": "config.json",
+  "cache_dir": "C:\\Clips\\_demo_cache",
+  "demo_cache_keep": 5,
+  "poll_interval_s": 10,
+  "blocked_retry_s": 30,
+  "heartbeat_s": 15,
+  "http_timeout_s": 60,
+  "keep_local_clips": false
+}

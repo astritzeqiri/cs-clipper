@@ -1,0 +1,38 @@
+[
+    {
+        "demo_path":  "C:\\Users\\astri\\Downloads\\1-6916b5c3-2a4f-48fd-9c5c-c328d45eba20-1-1.dem\\1-6916b5c3-2a4f-48fd-9c5c-c328d45eba20-1-1.dem",
+        "start_tick":  36513,
+        "end_tick":  36513,
+        "steamid":  "76561198127132674",
+        "player_name":  "astr1t",
+        "player_slot":  null,
+        "spectate_by":  "auto",
+        "pad_before_ticks":  192,
+        "pad_after_ticks":  128,
+        "job_id":  "batch_r06_1k_t36513"
+    },
+    {
+        "demo_path":  "C:\\Users\\astri\\Downloads\\1-6916b5c3-2a4f-48fd-9c5c-c328d45eba20-1-1.dem\\1-6916b5c3-2a4f-48fd-9c5c-c328d45eba20-1-1.dem",
+        "start_tick":  45593,
+        "end_tick":  45593,
+        "steamid":  "76561198127132674",
+        "player_name":  "astr1t",
+        "player_slot":  null,
+        "spectate_by":  "auto",
+        "pad_before_ticks":  192,
+        "pad_after_ticks":  128,
+        "job_id":  "batch_r07_1k_t45593"
+    },
+    {
+        "demo_path":  "C:\\Users\\astri\\Downloads\\1-6916b5c3-2a4f-48fd-9c5c-c328d45eba20-1-1.dem\\1-6916b5c3-2a4f-48fd-9c5c-c328d45eba20-1-1.dem",
+        "start_tick":  47199,
+        "end_tick":  47199,
+        "steamid":  "76561198127132674",
+        "player_name":  "astr1t",
+        "player_slot":  null,
+        "spectate_by":  "auto",
+        "pad_before_ticks":  192,
+        "pad_after_ticks":  128,
+        "job_id":  "batch_r07_1k_t47199"
+    }
+]
