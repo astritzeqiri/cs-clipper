@@ -15,7 +15,7 @@ dependencies = [
     "python-dotenv>=1.0",
     "tomli-w>=1.0",
     "pydantic>=2.7",
-    "pandas>=3.1.1",
+    "pandas>=3.1.2",
 ]
 
 [project.scripts]
