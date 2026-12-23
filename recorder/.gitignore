@@ -1,0 +1,19 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Run output
+*.log
+storage/
+cache/
+
+# Video / demos never belong in the repo
+*.mp4
+*.wav
+*.dem
+*.dem.zst
+
+# Your own render jobs (they contain local paths and Steam IDs)
+jobs_*.json

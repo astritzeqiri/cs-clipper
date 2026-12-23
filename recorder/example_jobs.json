@@ -1,0 +1,13 @@
+[
+  {
+    "job_id": "test_clip_1",
+    "demo_path": "C:\\demos\\match1.dem",
+    "steamid": "76561198000000000",
+    "player_name": "me",
+    "spectate_by": "auto",
+    "start_tick": 12000,
+    "end_tick": 12800,
+    "pad_before_ticks": 0,
+    "pad_after_ticks": 0
+  }
+]

@@ -1,0 +1,24 @@
+# Copy to config.toml (or edit through the Settings page). All paths must be absolute.
+demos_dir = ""
+recordings_dir = ""
+output_dir = ""
+faceit_username = ""
+my_steam_id = ""
+pad_before = 3.0
+pad_after = 2.0
+merge_gap = 8.0
+tickrate = 64
+
+[weights]
+kill = 1.0
+"2k" = 2.0
+"3k" = 4.0
+"4k" = 7.0
+ace = 12.0
+clutch_per_enemy = 3.0
+opening_kill = 1.5
+awp_kill = 0.5
+headshot_streak = 1.0
+noscope = 2.0
+wallbang = 1.5
+through_smoke = 1.5
