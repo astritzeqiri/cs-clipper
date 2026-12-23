@@ -8,6 +8,7 @@
 - The recorder finds ffmpeg on `PATH` instead of a fixed folder.
 - Example files use made-up players and matches.
 - The recorder tests run on macOS and Linux too.
+- Fresh installs use Python 3.12, because the demo parser does not support 3.15 yet.
 - New icon, README and guide.
 
 ## 0.1.0

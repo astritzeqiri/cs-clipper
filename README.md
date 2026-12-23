@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Counter--Strike%202-Demos-FF7A1A?style=flat-square" alt="Counter-Strike 2 demos" />
   <img src="https://img.shields.io/badge/macOS%20%7C%20Linux%20%7C%20Windows-34D399?style=flat-square" alt="Runs on macOS, Linux and Windows" />
-  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square" alt="Python 3.11 or newer" />
+  <img src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-3776AB?style=flat-square" alt="Python 3.11 to 3.14" />
   <a href="https://github.com/astritzeqiri/cs-clipper/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/astritzeqiri/cs-clipper/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT license" /></a>
 </p>
